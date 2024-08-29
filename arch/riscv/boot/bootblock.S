@@ -25,7 +25,19 @@ main:
 
 	
 	// TODO: [p1-task2] call BIOS to read kernel in SD card
+	li a7, BIOS_SDREAD
 
+	la a0, kernel
+
+	la t0, os_size_loc
+
+	lh a1, 0(t0)
+
+	li a2, 0
+
+	call bios_func_entry
+
+	
 
 	// TODO: [p1-task4] load task-related arguments and pass them to kernel
 
