@@ -17,8 +17,13 @@ main:
 	fence
 
 	// TODO: [p1-task1] call BIOS to print string "It's bootblock!"
+	la a0, msg    
+	
+	li a7, BIOS_PUTSTR  
+	
+	call  bios_func_entry
 
-
+	
 	// TODO: [p1-task2] call BIOS to read kernel in SD card
 
 
@@ -37,5 +42,5 @@ stop:
 
 .data
 
-msg: .string "It's a bootloader...\n\r"
+msg: .string "It's a PX's  bootloader...\n\r"
 
