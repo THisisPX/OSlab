@@ -63,7 +63,7 @@ int main(void)
     int i, output_val_pos = 0;
 
     output_val[0] = check ? 't' : 'f';
-    output_val[1] = version + '0';
+    output_val[1] = version + '0';  
     for (i = 0; i < sizeof(output_str); ++i)
     {
         buf[i] = output_str[i];
@@ -75,9 +75,15 @@ int main(void)
 
     bios_putstr("Hello OS!\n\r");
     bios_putstr(buf);
+    
 
     // TODO: Load tasks by either task id [p1-task3] or task name [p1-task4],
     //   and then execute them.
+    volatile long (*(*jmptab))() = (volatile long (*(*))())KERNEL_JMPTAB_BASE;
+    long (*console_getchar)() = (long (*)(void))jmptab[CONSOLE_GETCHAR];
+    long (*console_putchar)(const char) = (long (*)(const char))jmptab[CONSOLE_PUTCHAR];
+    int ch = console_getchar();
+    console_putchar(ch);
 
     // Infinite while loop, where CPU stays in a low-power state (QAQQQQQQQQQQQ)
     while (1)

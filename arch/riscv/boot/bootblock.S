@@ -37,8 +37,8 @@ main:
 
 	call bios_func_entry
 
-	
-
+	j kernel
+ 
 	// TODO: [p1-task4] load task-related arguments and pass them to kernel
 
 
