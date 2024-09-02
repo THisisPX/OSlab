@@ -82,7 +82,9 @@ int main(void)
     volatile long (*(*jmptab))() = (volatile long (*(*))())KERNEL_JMPTAB_BASE;
     long (*console_getchar)() = (long (*)(void))jmptab[CONSOLE_GETCHAR];
     long (*console_putchar)(const char) = (long (*)(const char))jmptab[CONSOLE_PUTCHAR];
-    int ch = console_getchar();
+    int ch=-1;
+    while(ch == -1)
+        ch= console_getchar();
     console_putchar(ch);
 
     // Infinite while loop, where CPU stays in a low-power state (QAQQQQQQQQQQQ)
