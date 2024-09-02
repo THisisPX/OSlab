@@ -33,11 +33,12 @@ main:
 
 	lh a1, 0(t0)
 
-	li a2, 0
+	li a2, 1
 
 	call bios_func_entry
 
-	j kernel
+	la t0, kernel
+	jr t0
  
 	// TODO: [p1-task4] load task-related arguments and pass them to kernel
 
