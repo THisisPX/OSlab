@@ -19,7 +19,10 @@
 
 /* TODO: [p1-task4] design your own task_info_t */
 typedef struct {
-
+    char        task_name[32];
+    uint32_t    task_block_phyaddr;
+    uint32_t    task_block_size;
+    uint32_t    task_entrypoint;
 } task_info_t;
 
 #define TASK_MAXNUM 16
@@ -125,12 +128,19 @@ static void create_image(int nfiles, char *files[])
          * TODO:
          * 1. [p1-task3] do padding so that the kernel and every app program
          *  occupies the same number of sectors
+         *
          * 2. [p1-task4] only padding bootblock is allowed!
          */
+        
+
         if (strcmp(*files, "bootblock") == 0) {
             write_padding(img, &phyaddr, SECTOR_SIZE);
         }
+        else{
 
+            write_padding(img, &phyaddr,  SECTOR_SIZE + 15 * fidx * SECTOR_SIZE);
+
+        }
         fclose(fp);
         files++;
     }
@@ -215,6 +225,20 @@ static void write_img_info(int nbytes_kernel, task_info_t *taskinfo,
 {
     // TODO: [p1-task3] & [p1-task4] write image info to some certain places
     // NOTE: os size, infomation about app-info sector(s) ...
+    // fseek(img, OS_SIZE_LOC,SEEK_SET);
+                                          // place img into the second sector
+    fseek(img, SECTOR_SIZE,SEEK_SET);
+    fseek(img,-64, SEEK_CUR); 
+    int kernel_block_num;
+    kernel_block_num     =  NBYTES2SEC(nbytes_kernel);
+    
+    fwrite(&kernel_block_num, sizeof(int), 1, img);   // write nbytes_kernel at img
+
+    fwrite(&tasknum, sizeof(short), 1, img);
+
+    
+    
+        
 }
 
 /* print an error message and exit */

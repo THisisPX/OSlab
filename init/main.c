@@ -6,14 +6,28 @@
 #include <os/loader.h>
 #include <type.h>
 
-#define VERSION_BUF 50
+#define TASK_ENTRY_START 0x52000000
 
+#define TASK_OFFSET_BETWEEN 0x10000
+
+#define TASK_BLOCK_SIZE_FIRM 15
+#define VERSION_BUF 50
+uint16_t task_num;
 int version = 2; // version must between 0 and 9
 char buf[VERSION_BUF];
 
 // Task info array
 task_info_t tasks[TASK_MAXNUM];
 
+static void enter_app(uint32_t task_entrypoint)
+{
+    asm volatile(
+        "jalr   %0\n\t"
+        :
+        :"r"(task_entrypoint)
+        :"ra"
+    );
+}
 static int bss_check(void)
 {
     for (int i = 0; i < VERSION_BUF; ++i)
@@ -39,7 +53,28 @@ static void init_jmptab(void)
 static void init_task_info(void)
 {
     // TODO: [p1-task4] Init 'tasks' array via reading app-info sector
-    // NOTE: You need to get some related arguments from bootblock first
+    //NOTE: You need to get some related arguments from bootblock first
+    // uint32_t task_info_block_phyaddr;
+    // uint32_t task_info_block_size;
+
+    // uint32_t task_info_block_id;
+    // uint32_t task_info_block_num;
+    // uint32_t task_info_block_offset;
+
+    // task_info_block_phyaddr = *(uint32_t *)(task_info_addr - 0x8);
+    // task_info_block_size    = *(uint32_t *)(task_info_addr - 0x4);
+    // task_num                = *(uint16_t *)(task_info_addr + 0x2);
+
+    // task_info_block_id      = task_info_block_phyaddr / SECTOR_SIZE;
+    // task_info_block_num     = (task_info_block_phyaddr + task_info_block_size) / SECTOR_SIZE- task_info_block_id + 1;
+    // task_info_block_offset  = task_info_block_phyaddr % SECTOR_SIZE;
+    //得到task_info的一系列信息，下面从sd卡读到内存中
+
+    // bios_sd_read(TASK_MEM_BASE, task_info_block_num, task_info_block_id);
+    // memcpy(tasks, TASK_MEM_BASE + task_info_block_offset, task_info_block_size);
+
+
+
 }
 
 /************************************************************/
@@ -82,10 +117,33 @@ int main(void)
     volatile long (*(*jmptab))() = (volatile long (*(*))())KERNEL_JMPTAB_BASE;
     long (*console_getchar)() = (long (*)(void))jmptab[CONSOLE_GETCHAR];
     long (*console_putchar)(const char) = (long (*)(const char))jmptab[CONSOLE_PUTCHAR];
-    int ch=-1;
-    while(ch == -1)
-        ch= console_getchar();
-    console_putchar(ch);
+    // int ch=-1;
+    // while(ch == -1)
+    //     ch= console_getchar();
+    // console_putchar(ch);
+
+    long c;
+    int input_valid;
+    int buf_number = 0;
+    int task_id = 0;
+    int load_addr_start = 1;
+    while(1){
+        if((c = bios_getchar()) != -1)
+        {
+        task_id = c -'0';
+        bios_putchar(c);
+     
+        load_addr_start =  load_task_img(task_id);
+        if (load_addr_start == 0)
+        {
+            bios_putstr("load failed");
+        }
+        break;
+        }
+    }
+    enter_app(load_addr_start);
+
+
 
     // Infinite while loop, where CPU stays in a low-power state (QAQQQQQQQQQQQ)
     while (1)
