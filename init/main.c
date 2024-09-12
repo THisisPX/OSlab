@@ -127,21 +127,21 @@ int main(void)
     int buf_number = 0;
     int task_id = 0;
     int load_addr_start = 1;
-    while(1){
-        if((c = bios_getchar()) != -1)
-        {
-        task_id = c -'0';
-        bios_putchar(c);
+    // while(1){
+    //     if((c = bios_getchar()) != -1)
+    //     {
+    //     task_id = c -'0';
+    //     bios_putchar(c);
      
-        load_addr_start =  load_task_img(task_id);
-        if (load_addr_start == 0)
-        {
-            bios_putstr("load failed");
-        }
-        break;
-        }
-    }
-    enter_app(load_addr_start);
+    //     load_addr_start =  load_task_img(task_id);
+    //     if (load_addr_start == 0)
+    //     {
+    //         bios_putstr("load failed");
+    //     }
+    //     break;
+    //     }
+    // }
+    // enter_app(load_addr_start);
 
 
 
