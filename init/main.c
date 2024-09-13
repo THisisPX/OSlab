@@ -7,17 +7,30 @@
 #include <type.h>
 
 #define TASK_ENTRY_START 0x52000000
-
+#define img_bootblock_info_entry 0x502001c0
 #define TASK_OFFSET_BETWEEN 0x10000
-
+#define DRAFT_ADDR 0x53000000     /// ???
 #define TASK_BLOCK_SIZE_FIRM 15
 #define VERSION_BUF 50
+#define KERNEL_ADDR 0x50201000
+#define SECTOR_SIZE 512
+#define TASK_STRUCT_NBYTES 44
+#define NBYTES2SEC(nbytes) (((nbytes) / SECTOR_SIZE) + ((nbytes) % SECTOR_SIZE != 0))
 uint16_t task_num;
 int version = 2; // version must between 0 and 9
 char buf[VERSION_BUF];
 
 // Task info array
 task_info_t tasks[TASK_MAXNUM];
+uint32_t kernel_block_num;
+short tasknum;
+uint32_t end_of_task_context_free_addr;
+uint32_t end_of_block;
+uint32_t offset_in_last_block;
+uint32_t sum_of_block_num;   // new define 
+uint32_t nbytes_kernel;
+uint32_t end_of_img_addr;
+
 
 static void enter_app(uint32_t task_entrypoint)
 {
@@ -54,24 +67,44 @@ static void init_task_info(void)
 {
     // TODO: [p1-task4] Init 'tasks' array via reading app-info sector
     //NOTE: You need to get some related arguments from bootblock first
-    // uint32_t task_info_block_phyaddr;
-    // uint32_t task_info_block_size;
+    kernel_block_num = *(uint32_t *)(img_bootblock_info_entry+ 0);
 
-    // uint32_t task_info_block_id;
-    // uint32_t task_info_block_num;
-    // uint32_t task_info_block_offset;
+    tasknum = *(short *)(img_bootblock_info_entry + 4);
 
-    // task_info_block_phyaddr = *(uint32_t *)(task_info_addr - 0x8);
-    // task_info_block_size    = *(uint32_t *)(task_info_addr - 0x4);
-    // task_num                = *(uint16_t *)(task_info_addr + 0x2);
+    end_of_task_context_free_addr =*(uint32_t *)(img_bootblock_info_entry + 6);
 
-    // task_info_block_id      = task_info_block_phyaddr / SECTOR_SIZE;
-    // task_info_block_num     = (task_info_block_phyaddr + task_info_block_size) / SECTOR_SIZE- task_info_block_id + 1;
-    // task_info_block_offset  = task_info_block_phyaddr % SECTOR_SIZE;
-    //得到task_info的一系列信息，下面从sd卡读到内存中
+    end_of_block = *(uint32_t *)(img_bootblock_info_entry + 10);
 
-    // bios_sd_read(TASK_MEM_BASE, task_info_block_num, task_info_block_id);
-    // memcpy(tasks, TASK_MEM_BASE + task_info_block_offset, task_info_block_size);
+    offset_in_last_block = *(uint32_t *)(img_bootblock_info_entry + 14);
+
+    sum_of_block_num = *(uint32_t *)(img_bootblock_info_entry + 18);
+
+    nbytes_kernel = *(uint32_t *)(img_bootblock_info_entry + 22);
+
+    end_of_img_addr = *(uint32_t *)(img_bootblock_info_entry + 26);
+
+
+    bios_sd_read(DRAFT_ADDR,  sum_of_block_num - NBYTES2SEC(end_of_task_context_free_addr) + 1, NBYTES2SEC(end_of_task_context_free_addr) - 1); // -1 because of id start at 0
+    memcpy(tasks, DRAFT_ADDR + offset_in_last_block + 1, TASK_STRUCT_NBYTES * (tasknum + 1));
+    // from 0 ???
+
+    // bios_sd_read(DRAFT_ADDR,kernel_block_num,1); // block id 1
+    // memcpy(KERNEL_ADDR,DRAFT_ADDR, nbytes_kernel);
+    // int nfile = tasknum + 2; 
+
+    // for (int i = 1 ; i < nfile; i++){
+    //     if (i == 1){                 
+    //         strcpy(tasks[i].task_name,*files);
+    //     }
+
+    //     // fwrite(&taskinfo[i].task_name, 32 * sizeof(char), 1, img);
+    //     // fwrite(&taskinfo[i].task_entrypoint, sizeof(uint32_t), 1, img);
+    //     // fwrite(&taskinfo[i].task_block_phyaddr_start, sizeof(uint32_t), 1, img);
+    //     // fwrite(&taskinfo[i].task_block_phyaddr_end, sizeof(uint32_t), 1, img);
+
+        
+    // }
+    
 
 
 
@@ -127,19 +160,56 @@ int main(void)
     int buf_number = 0;
     int task_id = 0;
     int load_addr_start = 1;
+    char input_name[32];
     // while(1){
-    //     if((c = bios_getchar()) != -1)
-    //     {
-    //     task_id = c -'0';
-    //     bios_putchar(c);
-     
-    //     load_addr_start =  load_task_img(task_id);
-    //     if (load_addr_start == 0)
-    //     {
-    //         bios_putstr("load failed");
-    //     }
-    //     break;
-    //     }
+        // int i =0;
+        // while ((c = bios_getchar()) == -1);
+        // while(c != '\n')
+        // {
+        // input_name[i++] = c;
+        // bios_putchar(c);
+        // }
+
+        // load_addr_start =  load_task_img(task_id);
+        // if (load_addr_start == 0)
+        // {
+        //     bios_putstr("load failed");
+        // }
+        // break;
+    while(1){
+        task_id = 0;
+        if((c = bios_getchar()) != -1)
+        {
+            bios_putchar(c);
+
+            if(c == '\t')
+            {
+                input_name[buf_number] = '\0';
+                long taskid_ret =  load_task_img(input_name,tasks,tasknum);
+                enter_app(tasks[taskid_ret].task_entrypoint);
+                // for(task_id = 0;task_id < task_num;task_id++)
+                // {
+                //     input_valid = strcmp(input_name,tasks[task_id].task_name);
+                //     if(input_valid == 0)  //success match
+                //         break;
+                // }
+
+                // if(input_valid == 0) 
+                // {
+                //     load_task_img(task_id,);
+                //     enter_app(tasks[task_id].task_entrypoint);
+                //     bios_putstr("$ ");
+                // }
+                // else
+                //     bios_putstr("invalid name!\n$ ");
+                // buf_number = 0;
+            }
+            else
+                input_name[buf_number++] = c;
+        }
+        
+    }
+
     // }
     // enter_app(load_addr_start);
 

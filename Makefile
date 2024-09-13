@@ -21,7 +21,7 @@ DIR_UBOOT   = $(DIR_OSLAB)/u-boot
 
 HOST_CC         = gcc
 CROSS_PREFIX    = riscv64-unknown-linux-gnu-
-CC              = $(CROSS_PREFIX)gcc
+CC              = $(CROSS_PREFIX)gcc -O2 # tag change 
 OBJDUMP         = $(CROSS_PREFIX)objdump
 GDB             = $(CROSS_PREFIX)gdb
 QEMU            = $(DIR_QEMU)/riscv64-softmmu/qemu-system-riscv64

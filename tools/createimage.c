@@ -15,14 +15,21 @@
 #define BOOT_LOADER_SIG_1 0x55
 #define BOOT_LOADER_SIG_2 0xaa
 
+#define TASK_ENTRY_START 0x52000000
+
+#define TASK_OFFSET_BETWEEN 0x10000
+
+#define TASK_BLOCK_SIZE_FIRM 15
+
 #define NBYTES2SEC(nbytes) (((nbytes) / SECTOR_SIZE) + ((nbytes) % SECTOR_SIZE != 0))
 
 /* TODO: [p1-task4] design your own task_info_t */
 typedef struct {
     char        task_name[32];
-    uint32_t    task_block_phyaddr;
-    uint32_t    task_block_size;
+    uint32_t    task_block_phyaddr_start;
+    uint32_t    task_block_phyaddr_end;
     uint32_t    task_entrypoint;
+
 } task_info_t;
 
 #define TASK_MAXNUM 16
@@ -97,7 +104,7 @@ static void create_image(int nfiles, char *files[])
     for (int fidx = 0; fidx < nfiles; ++fidx) {
 
         int taskidx = fidx - 2;
-
+        int start_file =  phyaddr;
         /* open input file */
         fp = fopen(*files, "r");
         assert(fp != NULL);
@@ -105,7 +112,7 @@ static void create_image(int nfiles, char *files[])
         /* read ELF header */
         read_ehdr(&ehdr, fp);
         printf("0x%04lx: %s\n", ehdr.e_entry, *files);
-
+        
         /* for each program header */
         for (int ph = 0; ph < ehdr.e_phnum; ph++) {
 
@@ -122,7 +129,11 @@ static void create_image(int nfiles, char *files[])
                 nbytes_kernel += get_filesz(phdr);
             }
         }
-
+        
+        int  end_file = phyaddr;
+        
+        // taskinfo[fidx].task_nbytes = end_file-start_file;
+       
         /* write padding bytes */
         /**
          * TODO:
@@ -136,11 +147,18 @@ static void create_image(int nfiles, char *files[])
         if (strcmp(*files, "bootblock") == 0) {
             write_padding(img, &phyaddr, SECTOR_SIZE);
         }
-        else{
+        strcpy(taskinfo[fidx].task_name,*files);
+        printf("the file task name is  %s\n", *files);
+        taskinfo[fidx].task_block_phyaddr_start = start_file;
+        taskinfo[fidx].task_block_phyaddr_end = end_file;
+        taskinfo[fidx].task_entrypoint =  TASK_ENTRY_START + TASK_OFFSET_BETWEEN * fidx;
+        printf("the file start at %#x, end at %#x\n",start_file,end_file);
+        printf("this file will be  %#x\n",taskinfo[fidx].task_entrypoint);
+        
 
-            write_padding(img, &phyaddr,  SECTOR_SIZE + 15 * fidx * SECTOR_SIZE);
+        //     write_padding(img, &phyaddr,  SECTOR_SIZE + 15 * fidx * SECTOR_SIZE);
 
-        }
+        // }
         fclose(fp);
         files++;
     }
@@ -226,15 +244,50 @@ static void write_img_info(int nbytes_kernel, task_info_t *taskinfo,
     // TODO: [p1-task3] & [p1-task4] write image info to some certain places
     // NOTE: os size, infomation about app-info sector(s) ...
     // fseek(img, OS_SIZE_LOC,SEEK_SET);
-                                          // place img into the second sector
+                                        //   place img into the second sector
     fseek(img, SECTOR_SIZE,SEEK_SET);
     fseek(img,-64, SEEK_CUR); 
     int kernel_block_num;
     kernel_block_num     =  NBYTES2SEC(nbytes_kernel);
-    
-    fwrite(&kernel_block_num, sizeof(int), 1, img);   // write nbytes_kernel at img
+    int nfile = tasknum + 2;   //  sum of file
+    int end_of_task_context =   taskinfo[nfile - 1].task_block_phyaddr_end; // last task end addr  
+    int end_of_task_context_free_addr = end_of_task_context + 1; // last task addr that is free
+    int end_of_block = NBYTES2SEC(end_of_task_context);    // last task block  
+    int offset_in_last_block = end_of_task_context - (end_of_block - 1) * SECTOR_SIZE; //
 
+    int sum_of_block_num = NBYTES2SEC(end_of_task_context + 44 * (tasknum + 1)) ; // +1 means kernel
+    int end_of_img_addr = end_of_task_context + 44 * (tasknum + 1) ;  // careful about the data 
+
+    fwrite(&kernel_block_num, sizeof(int), 1, img);   // write nbytes_kernel at img
     fwrite(&tasknum, sizeof(short), 1, img);
+    fwrite(&end_of_task_context_free_addr, sizeof(uint32_t), 1, img);
+    fwrite(&end_of_block, sizeof(uint32_t), 1, img);
+    fwrite(&offset_in_last_block, sizeof(uint32_t), 1, img);
+    fwrite(&sum_of_block_num, sizeof(uint32_t), 1, img);
+    fwrite(&nbytes_kernel, sizeof(uint32_t), 1, img);
+    fwrite(&end_of_img_addr, sizeof(uint32_t), 1, img);
+
+    printf("kernel_block_num: %d\n", kernel_block_num);  
+    printf("tasknum: %hd\n", tasknum);  // 注意：使用%hd来打印short类型  
+    printf("end_of_task_context_free_addr: %u\n", end_of_task_context_free_addr);  
+    printf("end_of_block: %u\n", end_of_block);  
+    printf("offset_in_last_block: %u\n", offset_in_last_block);  
+    printf("sum_of_block_num: %u\n", sum_of_block_num);  
+    printf("nbytes_kernel: %u\n", nbytes_kernel);  
+    printf("end_of_img_addr: %u\n", end_of_img_addr); 
+
+    fseek(img, end_of_task_context_free_addr,SEEK_SET); // ? +1
+    for (int i = 1 ; i < nfile; i++){     //  only task
+        fwrite(&taskinfo[i].task_name, 32 * sizeof(char), 1, img);
+        
+        fwrite(&taskinfo[i].task_block_phyaddr_start, sizeof(uint32_t), 1, img);
+        fwrite(&taskinfo[i].task_block_phyaddr_end, sizeof(uint32_t), 1, img);
+        fwrite(&taskinfo[i].task_entrypoint, sizeof(uint32_t), 1, img);
+    }
+
+
+
+
 
     
     

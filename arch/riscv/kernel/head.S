@@ -29,7 +29,7 @@ loop_clear:
     bge t1, t0, loop_clear    // initalize bss
   
     la sp, KERNEL_STACK  //set stack space 
-    j main
+    j main        // there is must "j" because maybe some odds code will below it
 
   /* TODO: [p1-task2] setup C environment */
 

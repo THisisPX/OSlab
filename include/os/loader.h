@@ -3,6 +3,6 @@
 
 #include <type.h>
 
-uint64_t load_task_img(int taskid);
+uint64_t load_task_img(char *taskname,task_info_t *tasks, int tasknum);  // tag change
 
 #endif

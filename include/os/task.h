@@ -11,12 +11,13 @@
 #define SECTOR_SIZE 512
 #define NBYTES2SEC(nbytes) (((nbytes) / SECTOR_SIZE) + ((nbytes) % SECTOR_SIZE != 0))
 
+#define TASK_STRUCT_NBYTES 44
 /* TODO: [p1-task4] implement your own task_info_t! */
 typedef struct {
-    char        task_name[32];
-    uint32_t    task_block_phyaddr;
-    uint32_t    task_block_size;
-    uint32_t    task_entrypoint;       
+     char        task_name[32];
+    uint32_t    task_block_phyaddr_start;
+    uint32_t    task_block_phyaddr_end;
+    uint32_t    task_entrypoint;     
 } task_info_t;
 
 extern task_info_t tasks[TASK_MAXNUM];
