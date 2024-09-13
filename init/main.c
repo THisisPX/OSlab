@@ -16,6 +16,8 @@
 #define SECTOR_SIZE 512
 #define TASK_STRUCT_NBYTES 44
 #define NBYTES2SEC(nbytes) (((nbytes) / SECTOR_SIZE) + ((nbytes) % SECTOR_SIZE != 0))
+#define BATCH_TASK_NUM 4
+
 uint16_t task_num;
 int version = 2; // version must between 0 and 9
 char buf[VERSION_BUF];
@@ -31,15 +33,18 @@ uint32_t sum_of_block_num;   // new define
 uint32_t nbytes_kernel;
 uint32_t end_of_img_addr;
 
-
+void batch_processing();
 static void enter_app(uint32_t task_entrypoint)
 {
-    asm volatile(
-        "jalr   %0\n\t"
-        :
-        :"r"(task_entrypoint)
-        :"ra"
-    );
+    // asm volatile(
+    //     "jalr   %0\n\t"
+    //     :
+    //     :"r"(task_entrypoint)
+    //     :"ra"
+    // );
+    int (*app)() = (int (*)(void))task_entrypoint;
+    app();
+
 }
 static int bss_check(void)
 {
@@ -61,6 +66,9 @@ static void init_jmptab(void)
     jmptab[CONSOLE_PUTCHAR] = (long (*)())port_write_ch;
     jmptab[CONSOLE_GETCHAR] = (long (*)())port_read_ch;
     jmptab[SD_READ]         = (long (*)())sd_read;
+    
+
+
 }
 
 static void init_task_info(void)
@@ -185,8 +193,14 @@ int main(void)
             if(c == '\t')
             {
                 input_name[buf_number] = '\0';
-                long taskid_ret =  load_task_img(input_name,tasks,tasknum);
-                enter_app(tasks[taskid_ret].task_entrypoint);
+                if (strcmp(input_name,"batch")==0){
+                    batch_processing();
+                    break;
+                }
+                else{
+                    long taskid_ret =  load_task_img(input_name,tasks,tasknum);
+                    enter_app(tasks[taskid_ret].task_entrypoint);
+                }
                 // for(task_id = 0;task_id < task_num;task_id++)
                 // {
                 //     input_valid = strcmp(input_name,tasks[task_id].task_name);
@@ -222,4 +236,34 @@ int main(void)
     }
 
     return 0;
+}
+
+
+void batch_processing(){
+    int task_batch_id[BATCH_TASK_NUM];
+    for (int i =0; i< tasknum + 1 ;i++)
+    {
+        if (strcmp(tasks[i].task_name,"task1") == 0){
+            task_batch_id[0] = i;
+            load_task_img(tasks[i].task_name,tasks,tasknum);
+
+        }
+        else if (strcmp(tasks[i].task_name,"task2") == 0){
+            task_batch_id[1] = i;
+            load_task_img(tasks[i].task_name,tasks,tasknum);
+        }
+        else if (strcmp(tasks[i].task_name,"task3") == 0){
+            task_batch_id[2] = i;
+            load_task_img(tasks[i].task_name,tasks,tasknum);
+        }
+        else if (strcmp(tasks[i].task_name,"task4") == 0){
+            task_batch_id[3] = i;
+            load_task_img(tasks[i].task_name,tasks,tasknum);
+        }
+    }
+
+    for (int i = 0; i < BATCH_TASK_NUM; i++){
+        enter_app(tasks[task_batch_id[i]].task_entrypoint);
+    }
+
 }

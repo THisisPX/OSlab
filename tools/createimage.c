@@ -151,7 +151,7 @@ static void create_image(int nfiles, char *files[])
         printf("the file task name is  %s\n", *files);
         taskinfo[fidx].task_block_phyaddr_start = start_file;
         taskinfo[fidx].task_block_phyaddr_end = end_file;
-        taskinfo[fidx].task_entrypoint =  TASK_ENTRY_START + TASK_OFFSET_BETWEEN * fidx;
+        taskinfo[fidx].task_entrypoint =  get_entrypoint(ehdr);
         printf("the file start at %#x, end at %#x\n",start_file,end_file);
         printf("this file will be  %#x\n",taskinfo[fidx].task_entrypoint);
         
