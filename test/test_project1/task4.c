@@ -141,12 +141,15 @@ int main() {
     bios_putstr(buffer);
 
     char *token = buffer;
+    char line_num='1';
     while (*token != '\0') {
         char line_str[10];
         int j = 0;
-        result[i++] = '-';
-        result[i++] = ':';
-        while (*token != '\n' && *token != '\0') {    
+        result[i++] = line_num;
+        line_num++;
+        result[i++] = ':'; 
+        while (*token != '\n' && *token != '\0') {
+               
             result[i++] = *token++;
         }
         result[i++] = '\n';

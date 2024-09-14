@@ -186,6 +186,7 @@ int main(void)
         // break;
     while(1){
         task_id = 0;
+        c= -1;
         if((c = bios_getchar()) != -1)
         {
             bios_putchar(c);
@@ -195,11 +196,25 @@ int main(void)
                 input_name[buf_number] = '\0';
                 if (strcmp(input_name,"batch")==0){
                     batch_processing();
-                    break;
+                    for (int num = 0; num < buf_number + 1; num++)
+                        input_name[num] = '\0';
+                    buf_number =0;
+                    continue;
+
                 }
                 else{
                     long taskid_ret =  load_task_img(input_name,tasks,tasknum);
+                    if (taskid_ret==0){
+                        for (int num = 0; num <buf_number + 1; num++)
+                        input_name[num] = '\0';
+                        buf_number =0;
+                        continue;
+                    }
                     enter_app(tasks[taskid_ret].task_entrypoint);
+                    for (int num = 0; num <buf_number + 1; num++)
+                        input_name[num] = '\0';
+                    buf_number =0;
+                    continue;
                 }
                 // for(task_id = 0;task_id < task_num;task_id++)
                 // {

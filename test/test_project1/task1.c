@@ -59,7 +59,7 @@ int str_cpy(char *dest, const char *src) {
 
 int main() {
     // 定义要输出的单词列表
-    char *words = "apple\nbanana\norange\napple\ngrape\nbanana\n";
+    char *words = "a\napple\nbanana\norange\napple\ngrape\nbanana\naa\nb\n";
 
     // 将字符串写入共享内存
     write_shared_str(words);

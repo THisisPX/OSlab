@@ -6,7 +6,7 @@
 #include <asm.h>
 #include <csr.h>
 
-#define KERNEL_STACK		0x50500000
+#define KERNEL_STACK		0x59000000 //
 // #define MAIN_IN_C       0x5020116a  // tag add  // ????
 
 .section ".entry_function","ax"
